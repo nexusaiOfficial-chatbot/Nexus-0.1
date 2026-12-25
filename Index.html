@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexus v0.1</title>
+<style>
+body {
+  margin: 0;
+  background: #0b1020;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+header {
+  padding: 20px;
+  background: #151d30;
+  border-bottom: 1px solid #34415c;
+}
+h1 { margin: 0; }
+main {
+  max-width: 650px;
+  margin: auto;
+  padding: 20px;
+}
+#chat {
+  height: 60vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.message {
+  padding: 13px;
+  border-radius: 14px;
+  max-width: 85%;
+  overflow-wrap: anywhere;
+}
+.bot { background: #202d46; align-self: flex-start; }
+.user { background: #17618c; align-self: flex-end; }
+form { display: flex; gap: 8px; margin-top: 15px; }
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 10px;
+  border: 0;
+  font-size: 16px;
+}
+button {
+  padding: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #8bd3ff;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+<header>
+<h1>🧠 NEXUS</h1>
+<p>Prototype v0.1</p>
+</header>
+<main>
+<div id="chat">
+<div class="message bot">
+Hello! I'm Nexus v0.1. Ask me something!
+</div>
+</div>
+<form id="form">
+<input id="input" placeholder="Talk to Nexus..." autocomplete="off">
+<button>Send</button>
+</form>
+</main>
+
+<script>
+const chat = document.getElementById("chat");
+const input = document.getElementById("input");
+
+function message(text, type) {
+  const div = document.createElement("div");
+  div.className = "message " + type;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function answer(q) {
+  q = q.toLowerCase().trim();
+
+  const math = q.match(/^(-?\d+)\s*([+\-*/])\s*(-?\d+)$/);
+  if (math) {
+    const a = Number(math[1]);
+    const b = Number(math[3]);
+    switch (math[2]) {
+      case "+": return String(a+b);
+      case "-": return String(a-b);
+      case "*": return String(a*b);
+      case "/": return b === 0 ? "Cannot divide by zero." : String(a/b);
+    }
+  }
+
+  if (q.includes("who are you"))
+    return "I'm Nexus, a basic chatbot prototype.";
+
+  if (q.includes("your name"))
+    return "My name is Nexus.";
+
+  if (q.includes("hello") || q === "hi")
+    return "Hello! What would you like to know?";
+
+  if (q.includes("how are you"))
+    return "I'm running normally. Ready for questions.";
+
+  if (q.includes("what can you do"))
+    return "I can answer a few simple questions and solve basic math.";
+
+  if (q.includes("capital of france"))
+    return "Paris.";
+
+  return "I don't know that yet. I'm still learning!";
+}
+
+document.getElementById("form").addEventListener("submit", function(e) {
+  e.preventDefault();
+  const q = input.value.trim();
+  if (!q) return;
+  message(q, "user");
+  input.value = "";
+  setTimeout(() => message(answer(q), "bot"), 200);
+});
+</script>
+</body>
+</html>
