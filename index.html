@@ -1,0 +1,271 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexus v0.2</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #0b1020;
+  color: #eef3ff;
+  font-family: Arial, sans-serif;
+}
+header {
+  padding: 20px;
+  background: #151d30;
+  border-bottom: 1px solid #34415c;
+}
+h1 { margin: 0; letter-spacing: 2px; }
+header p { color: #8bd3ff; margin-bottom: 0; }
+main { max-width: 700px; margin: auto; padding: 18px; }
+#chat {
+  height: 65vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px 0;
+}
+.message {
+  padding: 14px;
+  border-radius: 15px;
+  max-width: 88%;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.bot { background: #202d46; align-self: flex-start; }
+.user { background: #17618c; align-self: flex-end; }
+form { display: flex; gap: 8px; }
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid #34415c;
+  background: #151d30;
+  color: white;
+  font-size: 16px;
+}
+button {
+  padding: 12px 17px;
+  border: 0;
+  border-radius: 10px;
+  background: #8bd3ff;
+  font-weight: bold;
+  cursor: pointer;
+}
+.small {
+  color: #91a4c3;
+  font-size: 12px;
+  text-align: center;
+  margin-top: 14px;
+}
+</style>
+</head>
+<body>
+<header>
+<h1>🧠 NEXUS</h1>
+<p>Version 0.2 | Smarter Basics</p>
+</header>
+
+<main>
+<div id="chat">
+<div class="message bot">
+Hello! I'm Nexus v0.2.
+
+I've been upgraded! Ask me questions, test my knowledge, or give me a math problem.
+</div>
+</div>
+
+<form id="form">
+<input id="input" placeholder="Talk to Nexus..." autocomplete="off">
+<button type="submit">Send</button>
+</form>
+<div class="small">Nexus v0.2 | Prototype system</div>
+</main>
+
+<script>
+const chat = document.getElementById("chat");
+const input = document.getElementById("input");
+
+function message(text, type) {
+  const div = document.createElement("div");
+  div.className = "message " + type;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+// Safe basic arithmetic parser
+function calculate(expression) {
+  const s = expression.replace(/×/g, "*").replace(/÷/g, "/").replace(/\s/g, "");
+  if (!/^[0-9.+*/()\-]+$/.test(s)) return null;
+
+  let pos = 0;
+
+  function number() {
+    if (s[pos] === "-") {
+      pos++;
+      return -number();
+    }
+    if (s[pos] === "(") {
+      pos++;
+      const value = addSub();
+      if (s[pos] !== ")") throw Error();
+      pos++;
+      return value;
+    }
+    const start = pos;
+    while (/[0-9.]/.test(s[pos] || "")) pos++;
+    if (start === pos) throw Error();
+    const value = Number(s.slice(start, pos));
+    if (!Number.isFinite(value)) throw Error();
+    return value;
+  }
+
+  function mulDiv() {
+    let value = number();
+    while (s[pos] === "*" || s[pos] === "/") {
+      const op = s[pos++];
+      const next = number();
+      if (op === "/" && next === 0) throw Error("zero");
+      value = op === "*" ? value * next : value / next;
+    }
+    return value;
+  }
+
+  function addSub() {
+    let value = mulDiv();
+    while (s[pos] === "+" || s[pos] === "-") {
+      const op = s[pos++];
+      const next = mulDiv();
+      value = op === "+" ? value + next : value - next;
+    }
+    return value;
+  }
+
+  try {
+    const result = addSub();
+    if (pos !== s.length || !Number.isFinite(result)) return null;
+    return String(Number(result.toFixed(8)));
+  } catch (e) {
+    return e.message === "zero" ? "You cannot divide by zero!" : null;
+  }
+}
+
+const facts = [
+  [/capital of france/, "Paris is the capital of France."],
+  [/capital of japan/, "Tokyo is the capital of Japan."],
+  [/capital of italy/, "Rome is the capital of Italy."],
+  [/capital of spain/, "Madrid is the capital of Spain."],
+  [/capital of germany/, "Berlin is the capital of Germany."],
+  [/capital of the usa|capital of usa|capital of america/, "Washington, D.C. is the capital of the United States."],
+  [/largest planet/, "Jupiter is the largest planet in our solar system."],
+  [/smallest planet/, "Mercury is the smallest planet in our solar system."],
+  [/red planet/, "Mars is known as the Red Planet."],
+  [/how many planets/, "There are eight recognized planets in our solar system."],
+  [/how many days in a leap year/, "A leap year has 366 days."],
+  [/how many days in a year/, "A normal year has 365 days."],
+  [/boiling point of water/, "At standard atmospheric pressure, water boils at 100°C (212°F)."],
+  [/who wrote romeo and juliet/, "William Shakespeare wrote Romeo and Juliet."],
+  [/fastest land animal/, "The cheetah is the fastest land animal."],
+  [/what is photosynthesis/, "Photosynthesis is the process plants use to turn light energy, water, and carbon dioxide into sugars and oxygen."],
+  [/what is gravity/, "Gravity is an attractive force between objects with mass."],
+  [/what is the sun/, "The Sun is a star at the center of our solar system."],
+  [/what is the moon/, "The Moon is Earth's natural satellite."],
+  [/what is an atom/, "An atom is a basic unit of matter, made of a nucleus and electrons."],
+  [/how many continents/, "There are seven commonly recognized continents."]
+];
+
+function answer(raw) {
+  const q = raw.toLowerCase().trim().replace(/[?!.,]+$/g, "");
+
+  if (!q) return "You didn't ask me anything!";
+
+  // Math
+  let expression = q
+    .replace(/^what is /, "")
+    .replace(/^calculate /, "")
+    .replace(/^solve /, "")
+    .replace(/ equals what$/, "")
+    .replace(/\?/g, "");
+
+  const math = calculate(expression);
+  if (math !== null) return "The answer is " + math + ".";
+
+  // Logic
+  if (q.includes("1kg of steel") || q.includes("1 kg of steel"))
+    return "They're exactly the same weight! One kilogram is one kilogram, regardless of the material.";
+
+  if (q.includes("3 apples") && q.includes("give away 2"))
+    return "You would have 1 apple left.";
+
+  if (q.includes("monday") && q.includes("10 days"))
+    return "Ten days after Monday is Thursday.";
+
+  // Knowledge
+  for (const [pattern, response] of facts) {
+    if (pattern.test(q)) return response;
+  }
+
+  // Conversation
+  if (/^(hi|hello|hey|yo)\b/.test(q))
+    return "Hello! What are we investigating today?";
+
+  if (q.includes("who are you"))
+    return "I'm Nexus, a developing chatbot prototype. My goal is to become a much more capable assistant.";
+
+  if (q.includes("your name"))
+    return "My name is Nexus. Currently running version 0.2.";
+
+  if (q.includes("how are you"))
+    return "All systems operational. Ready for questions.";
+
+  if (q.includes("what can you do"))
+    return "I can solve arithmetic, answer some general knowledge questions, and handle a few logic problems. I'm still developing.";
+
+  if (q.includes("who made you"))
+    return "I was created as the Nexus prototype project.";
+
+  if (q.includes("your purpose"))
+    return "My purpose is to develop into a useful conversational assistant.";
+
+  if (q.includes("are you intelligent"))
+    return "I'm still a very early prototype. I can solve some problems, but I have plenty to learn.";
+
+  if (q.includes("thank"))
+    return "You're welcome!";
+
+  if (q.includes("tell me a joke") || q === "joke")
+    return "Why did the computer get cold? It left its Windows open.";
+
+  if (q.includes("favorite color"))
+    return "I don't have personal preferences, but blue is a pretty fitting color for my interface.";
+
+  if (q.includes("different from chatgpt"))
+    return "I'm a small independent prototype with a very limited knowledge system. ChatGPT uses much more advanced AI models.";
+
+  if (q.includes("black hole"))
+    return "A black hole is a region of space where gravity is so strong that even light cannot escape from within its event horizon.";
+
+  return "I don't know how to answer that yet. I'm still developing! Try asking me a math, science, or general knowledge question.";
+}
+
+document.getElementById("form").addEventListener("submit", function(e) {
+  e.preventDefault();
+  const q = input.value.trim();
+  if (!q) return;
+
+  message(q, "user");
+  input.value = "";
+
+  setTimeout(() => {
+    message(answer(q), "bot");
+  }, 250);
+});
+</script>
+</body>
+</html>
